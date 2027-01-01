@@ -1,0 +1,14 @@
+[project]
+name = "agentic-ai-lab"
+version = "0.1.0"
+description = "Beginner-friendly educational lab for Building Agentic AI Systems"
+requires-python = ">=3.10"
+dependencies = [
+    "openai>=2.0.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0"]
+mcp = ["mcp>=1.0.0"]
+a2a = ["a2a-sdk>=1.0.0"]
