@@ -31,6 +31,46 @@ def test_budget_exceeded():
     assert b.exceeded() == "step budget"
 
 
+def test_memory_and_progress(tmp_path):
+    mem_mod = load_module("memory", "02_memory_and_context/memory.py")
+    stm = mem_mod.ShortTermMemory(max_tokens=10)
+    stm.add_message("system", "sys")
+    stm.add_message("user", "a" * 40)
+    stm.add_message("assistant", "b" * 40)
+    assert stm.messages[0]["role"] == "system"
+    assert len(stm.messages) == 2
+
+    notes = mem_mod.ProgressNotes(tmp_path / "progress.md")
+    notes.write("Completed step 1")
+    recited = notes.recite([])
+    assert "Completed step 1" in recited[-1]["content"]
+
+
+def test_mcp_path_validation(tmp_path):
+    mcp_mod = load_module("mcp_server", "03_mcp_tool_server/server.py")
+    sample = tmp_path / "doc.txt"
+    sample.write_text("hello mcp", encoding="utf-8")
+    out = json.loads(mcp_mod.read_safe_file("doc.txt", allowed_base=str(tmp_path)))
+    assert out["lines"] == ["hello mcp"]
+
+    try:
+        mcp_mod.validate_file_path("../secret.txt", allowed_base=str(tmp_path))
+        assert False, "Expected ValueError for directory traversal"
+    except ValueError:
+        pass
+
+
+def test_a2a_discovery():
+    a2a_mod = load_module("discovery", "04_a2a_multi_agent/discovery.py")
+    agent = a2a_mod.evaluate_agents(
+        a2a_mod.SAMPLE_AGENT_CARDS,
+        required_skills=["research_topic"],
+        required_caps={"streaming": True},
+    )
+    assert agent is not None
+    assert agent["name"] == "ResearcherAgent"
+
+
 def test_eval_metrics():
     metrics = load_module("metrics", "05_eval_and_safety/metrics.py")
     rate = metrics.calculate_success_rate([{"success": True}, {"success": False}, {"success": True}])
