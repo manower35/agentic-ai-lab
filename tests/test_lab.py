@@ -81,3 +81,32 @@ def test_eval_metrics():
     summary = tracker.get_cost_metrics()
     assert summary["successful_tasks"] == 1
     assert round(summary["cost_per_success"], 2) == 0.45
+
+
+def test_reliability_patterns():
+    import asyncio
+
+    rel = load_module("reliability", "06_distributed_reliability/reliability.py")
+    cb = rel.SimpleCircuitBreaker(failure_threshold=2)
+
+    async def always_fail():
+        raise ValueError("boom")
+
+    for _ in range(2):
+        try:
+            asyncio.run(cb.call(always_fail))
+        except ValueError:
+            pass
+    assert cb.state == "OPEN"
+
+    store = rel.IdempotencyStore()
+    calls = 0
+
+    async def work():
+        nonlocal calls
+        calls += 1
+        return "done"
+
+    assert asyncio.run(store.run_once("key-1", work)) == "done"
+    assert asyncio.run(store.run_once("key-1", work)) == "done"
+    assert calls == 1
